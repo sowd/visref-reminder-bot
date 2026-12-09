@@ -195,25 +195,48 @@ Manage Distribution → Activate Public Distribution。「Remove Hard Coded Info
 3. シートに `workspace_consent`・`experiment_start` のタブができている
 4. `/visref-reminder status` でモードと時期を確認
 
-### 実験開始前にテストのデータを全部消す
+### 実験開始前にテストのデータを全部消す（リセット）
 
-テストで溜まったログイン情報や記録を、クラウドから消して始められる状態に戻します。サービス・秘密の値・Slack アプリの設定はそのまま残ります。
+テストで溜まったログイン情報（Slack のトークン）や記録を、クラウドからすべて消して、研究を始められる状態に戻します。**研究が始まってからは実行しないでください**（参加施設の Bot が外れ、記録が消えます）。
 
-```bash
-bash scripts/reset_data.sh --dry-run   # 何が消えるかを確認（初回は .venv を作ってパッケージを入れる）
-bash scripts/reset_data.sh --logs      # 実行（プロジェクトIDを入力すると消える。--logs で Cloud Run のログも消す）
-```
+**残るもの**: Cloud Run のサービス、Secret Manager の値（Slack の鍵、GAS の URL、ハッシュ用の鍵）、Slack アプリの設定、毎朝の Cloud Scheduler、シートのタブと見出し、フォームの質問。リセットのあと、デプロイし直さずにそのまま使えます。
 
-| 対象 | 消し方 |
+#### 手順
+
+1. **何が消えるかを確認する**
+
+   ```bash
+   bash scripts/reset_data.sh --dry-run
+   ```
+
+   初回は `.venv`（このスクリプト用の Python 環境。Git には入らない）を作り、`requirements.txt` のパッケージを入れます。gcloud にログインしていれば、ほかの準備は要りません。
+
+2. **GCP と Slack のデータを消す**
+
+   ```bash
+   bash scripts/reset_data.sh --logs
+   ```
+
+   プロジェクト ID を入力すると実行します（入力が違えば中止）。`--logs` を外すと、ログは残します。
+
+3. **研究データのシートを消す**: スプレッドシートの［拡張機能］→［Apps Script］で、[gas/Code.gs](gas/Code.gs) の最新版を貼って保存 → 関数 `resetResearchData` を選んで［実行］。Bot が作ったタブ（`workspace_consent` など）の2行目以降を消します。1行目の見出しとタブ、それ以外のタブは残ります。ウェブアプリのデプロイし直しは不要です
+
+4. **月例アンケートの回答を消す**: フォームを作った Apps Script で、[scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) の最新版を貼って保存 → 関数 `deleteAllSurveyResponses` を選んで［実行］。フォームの回答と、回答の送信先スプレッドシートの行（見出し以外）を消します
+
+5. **テスト用ワークスペースからアプリを削除する（任意）**: Slack の「アプリを管理する」で visref-reminder-bot を削除すると、次のインストールで許可画面から試せます
+
+#### 消えるもの
+
+| 対象 | 手順 |
 | --- | --- |
-| Slack の Bot トークン（各ワークスペースから Bot が外れる） | `reset_data.py` |
-| Firestore（インストール、チャンネル、件数、同意、研究終了の記録） | `reset_data.py` |
-| Cloud Tasks の未処理タスク | `reset_data.py` |
-| Cloud Run のログ（リクエスト元の IP アドレスなど） | `reset_data.py --logs` |
-| 研究データのシート | スプレッドシートの Apps Script に最新の [gas/Code.gs](gas/Code.gs) を貼って保存し、`resetResearchData` を実行（type ごとのタブの2行目以降を削除。1行目の見出しとタブは残る。ウェブアプリの再デプロイは不要） |
-| 月例アンケートの回答 | フォームの Apps Script に最新の [scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) を貼って保存し、`deleteAllSurveyResponses` を実行（回答の送信先シートの行も消す） |
+| Slack の Bot トークン（無効化され、各ワークスペースから Bot が外れる） | 2 |
+| Firestore の全データ（インストール、チャンネル、日ごと・動画ごとの件数、同意、研究終了の記録） | 2 |
+| Cloud Tasks のキューに残っている未処理の処理 | 2 |
+| Cloud Run のログ（アクセス元の IP アドレスなど） | 2（`--logs` のとき） |
+| 研究データのシートの行 | 3 |
+| 月例アンケートの回答 | 4 |
 
-被験者コードは保存していないので、消すものはありません。テストで同意した人に伝えたコードは、本番では使われません（同意し直すと新しいコードが届きます）。
+被験者コードはどこにも保存していないので、消すものはありません。テストで伝えたコードは、本番では使われません（同意し直すと新しいコードが届きます）。
 
 ### 作り直すときの注意
 
@@ -229,6 +252,7 @@ bash scripts/reset_data.sh --logs      # 実行（プロジェクトIDを入力�
 | 説明書の URL、アンケートの URL | `scripts/env.local.sh` を変えて `bash scripts/deploy.sh` |
 | 説明書の版（内容を大きく改訂したとき） | `CONSENT_VERSION=v2 bash scripts/deploy.sh`（または `scripts/env.local.sh` に書く） |
 | 毎朝の時刻 | `DAILY_CRON="0 8 * * *" bash scripts/deploy.sh` |
+| 実験開始前にテストのデータを全部消す | `bash scripts/reset_data.sh --dry-run` で確認 → 手順は「[実験開始前にテストのデータを全部消す（リセット）](#実験開始前にテストのデータを全部消すリセット)」 |
 | 手動で毎朝の処理を動かす | `gcloud scheduler jobs run visref-reminder-daily --location=asia-northeast1 --project=<PROJECT_ID>` |
 
 ログ: `gcloud run services logs tail visref-reminder-bot --region=asia-northeast1 --project=<PROJECT_ID>`

@@ -21,6 +21,8 @@
  * 1行目の見出しは自動で作られ、新しい項目が増えたら右端に列が追加されます。
  * ワークスペース・チャンネル・動画は、Bot 側の秘密の鍵でハッシュ化した ID（team_hash など）で届きます。
  * 投稿の文章・動画・ファイル名・ユーザー ID は送られてきません。
+ *
+ * 実験開始前にテストの行を消すときは、関数 resetResearchData をエディタから実行する（見出し行は残る）。
  */
 
 const ALLOWED_TYPES = ['workspace_consent', 'workspace_withdrawn', 'consent', 'experiment_start',
