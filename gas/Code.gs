@@ -74,3 +74,27 @@ function appendRow_(ss, sheetName, row) {
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
+
+/**
+ * 研究データを全部消す（実験開始前に、テストの行を消すため）。
+ * Apps Script のエディタで関数 resetResearchData を選んで実行する。
+ * Bot から届いた type ごとのタブ（ALLOWED_TYPES の名前のもの）を削除する。
+ * 次の行が届くと、見出し付きのタブが自動で作り直される。それ以外のタブには触らない。
+ * ウェブアプリ（doPost）からは呼べない。元に戻すには［ファイル］→［変更履歴］を使う。
+ */
+function resetResearchData() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const targets = ss.getSheets().filter(function (s) { return ALLOWED_TYPES.indexOf(s.getName()) >= 0; });
+  if (targets.length === 0) {
+    Logger.log('削除するタブはありません。');
+    return;
+  }
+  if (targets.length === ss.getSheets().length) {
+    ss.insertSheet('シート1');  // スプレッドシートには最低1枚のシートが必要
+  }
+  targets.forEach(function (s) {
+    Logger.log('削除: ' + s.getName() + '（' + Math.max(s.getLastRow() - 1, 0) + ' 行）');
+    ss.deleteSheet(s);
+  });
+  Logger.log('完了しました。');
+}

@@ -195,6 +195,26 @@ Manage Distribution → Activate Public Distribution。「Remove Hard Coded Info
 3. シートに `workspace_consent`・`experiment_start` のタブができている
 4. `/visref-reminder status` でモードと時期を確認
 
+### 実験開始前にテストのデータを全部消す
+
+テストで溜まったログイン情報や記録を、クラウドから消して始められる状態に戻します。サービス・秘密の値・Slack アプリの設定はそのまま残ります。
+
+```bash
+python3 scripts/reset_data.py --dry-run   # 何が消えるかを確認
+python3 scripts/reset_data.py --logs      # 実行（プロジェクトIDを入力すると消える。--logs で Cloud Run のログも消す）
+```
+
+| 対象 | 消し方 |
+| --- | --- |
+| Slack の Bot トークン（各ワークスペースから Bot が外れる） | `reset_data.py` |
+| Firestore（インストール、チャンネル、件数、同意、研究終了の記録） | `reset_data.py` |
+| Cloud Tasks の未処理タスク | `reset_data.py` |
+| Cloud Run のログ（リクエスト元の IP アドレスなど） | `reset_data.py --logs` |
+| 研究データのシート | スプレッドシートの Apps Script に最新の [gas/Code.gs](gas/Code.gs) を貼って保存し、`resetResearchData` を実行（type ごとのタブを削除。ウェブアプリの再デプロイは不要） |
+| 月例アンケートの回答 | フォームの Apps Script に最新の [scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) を貼って保存し、`deleteAllSurveyResponses` を実行（回答の送信先シートの行も消す） |
+
+被験者コードは保存していないので、消すものはありません。テストで同意した人に伝えたコードは、本番では使われません（同意し直すと新しいコードが届きます）。
+
 ### 作り直すときの注意
 
 - **参加中の施設がある場合**: インストール情報（Slack のトークン）は Firestore にあるので、プロジェクトを作り直すと全施設がインストールし直しになります。実験の開始日・同意の記録も消えるため、研究期間中の作り直しは避けてください

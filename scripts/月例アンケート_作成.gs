@@ -184,3 +184,34 @@ function buildMonthlySurvey() {
   Logger.log('事前入力リンク（SURVEY_URL_TEMPLATE に設定）: ' + url);
   Logger.log('編集用リンク: ' + form.getEditUrl());
 }
+
+/**
+ * 月例アンケートの回答を全部消す（実験開始前に、テストの回答を消すため）。
+ * 関数 deleteAllSurveyResponses を選んで実行する。元に戻せない。
+ * フォームに回答の送信先スプレッドシートがつながっていれば、そのシートの回答行（見出し以外）も消す。
+ * 質問は消さないので、buildMonthlySurvey で作り直す必要はない。
+ */
+function deleteAllSurveyResponses() {
+  const form = FormApp.openById(FORM_ID);
+  const n = form.getResponses().length;
+  form.deleteAllResponses();
+  Logger.log('フォームの回答を ' + n + ' 件削除しました。');
+
+  let destId = null;
+  try { destId = form.getDestinationId(); } catch (e) { /* 送信先なし */ }
+  if (!destId) {
+    Logger.log('回答の送信先スプレッドシートはありません。');
+    return;
+  }
+  const ss = SpreadsheetApp.openById(destId);
+  ss.getSheets().forEach(function (sheet) {
+    const url = sheet.getFormUrl && sheet.getFormUrl();
+    if (!url || url.indexOf(form.getId()) < 0 && url !== form.getPublishedUrl()) return;
+    const rows = sheet.getLastRow() - 1;
+    if (rows > 0) {
+      sheet.insertRowAfter(sheet.getLastRow());  // 見出し以外の行をすべて消すとエラーになるため、空行を1つ残す
+      sheet.deleteRows(2, rows);
+    }
+    Logger.log('送信先「' + ss.getName() + '」の「' + sheet.getName() + '」から ' + Math.max(rows, 0) + ' 行削除しました。');
+  });
+}
