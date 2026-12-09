@@ -117,23 +117,21 @@ def test_withdrawn_workspace_sends_nothing(env):
 
 # --- 月例アンケート -------------------------------------------------------------
 
-def test_survey_schedule_twelve_month_ends():
+def test_survey_schedule_k_months_after_start_or_previous_workday():
     start = D(2026, 12, 9)
-    days = [start + dt.timedelta(days=i) for i in range(0, 400)]
-    hits = [(d, phases.survey_number(start, d)) for d in days if phases.survey_number(start, d)]
+    hits = [(d, n) for d in (start + dt.timedelta(days=i) for i in range(0, 400)) if (n := phases.survey_number(start, d))]
     assert [n for _, n in hits] == list(range(1, 13))
-    assert hits[0][0] == D(2026, 12, 31) and hits[-1][0] == D(2027, 11, 30)
-    assert all(daily.cal.is_last_workday_of_month(d) for d, _ in hits)
+    assert hits[0][0] == D(2027, 1, 8)      # 1/9 is Saturday → Friday 1/8
+    assert hits[1][0] == D(2027, 2, 9)      # Tuesday
+    assert hits[-1][0] == D(2027, 12, 9)    # 12th = the day the experiment ends
+    assert all(daily.cal.is_workday(d) for d, _ in hits)
     assert [n for _, n in hits if phases.survey_has_extra(n)] == [3, 6, 9, 12]
-    # 2027-04-30 is a Friday but 2027-04-29 (Thu) is 昭和の日; 4/30 is the last workday
-    assert phases.survey_number(start, D(2027, 4, 30)) == 5
 
 
-def test_survey_start_on_last_workday_counts_from_next_month():
-    start = D(2027, 4, 30)
-    hits = [phases.survey_number(start, start + dt.timedelta(days=i)) for i in range(0, 400)]
-    assert [n for n in hits if n] == list(range(1, 13))
-    assert phases.survey_number(start, start) == 0
+def test_survey_day_skips_holidays_and_month_end():
+    assert phases.survey_day(D(2027, 3, 31), 1) == D(2027, 4, 30)   # 3/31 + 1 month = 4/30 (Fri)
+    assert phases.survey_day(D(2027, 3, 29), 1) == D(2027, 4, 28)   # 4/29 昭和の日 → 4/28
+    assert phases.survey_number(D(2027, 3, 29), D(2027, 4, 29)) == 0
 
 
 class SurveyStore(FakeStore):
@@ -153,6 +151,8 @@ class SurveyStore(FakeStore):
 
 @pytest.fixture
 def survey_env(monkeypatch, env):
+    global gas_rows
+    gas_rows = env[2]
     st = SurveyStore()
     dms = []
     monkeypatch.setattr(daily, "store", st)
@@ -166,20 +166,31 @@ def test_survey_dm_only_consented_once_per_month_even_in_month12(survey_env):
     st, dms = survey_env
     st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
     st.channels[("T", "C2")] = _ch(channel_id="C2", mode="experiment", exp_start="2026-12-09")
-    # 2027-11-30: month-12 rest period, 12th survey (has extra questions)
-    assert daily.run_channel("T", "C", D(2027, 11, 30)) == "none"
+    # 2027-11-09: month-12 rest period, 11th survey (no extra questions)
+    assert daily.run_channel("T", "C", D(2027, 11, 9)) == "none"
     assert sorted(u for u, _ in dms) == ["U1", "U3"]
-    assert "12回目" in dms[0][1] and "3か月ごとの追加の質問がある月です" in dms[0][1]
+    assert "11回目" in dms[0][1] and "追加の質問" not in dms[0][1]
     assert "entry.1=&gt;" not in dms[0][1] and "&amp;entry.1=|" in dms[0][1]
-    daily.run_channel("T", "C2", D(2027, 11, 30))   # same people in another channel: no duplicate
+    daily.run_channel("T", "C2", D(2027, 11, 9))   # same people in another channel: no duplicate
     assert len(dms) == 2
+    rows = [r for r in gas_rows if r.get("message") == "survey_dm"]
+    assert [r["recipients"] for r in rows] == [2, 0] and rows[0]["survey_number"] == 11
+    assert rows[0]["survey_extra"] is False and rows[0]["phase"] == "month12" and rows[0]["type"] == "bot_message"
+
+
+def test_survey_extra_month_and_completion_same_day(survey_env):
+    st, dms = survey_env
+    st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
+    # 2027-12-09: 12th survey (extra questions) and the completion notice on the same morning
+    assert daily.run_channel("T", "C", D(2027, 12, 9)) == "completed_notice"
+    assert len(dms) == 2 and "12回目" in dms[0][1] and "3か月ごとの追加の質問がある月です" in dms[0][1]
 
 
 def test_survey_not_sent_when_research_ended(survey_env):
     st, dms = survey_env
     st.research = False
     st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
-    daily.run_channel("T", "C", D(2027, 1, 29))
+    daily.run_channel("T", "C", D(2027, 1, 8))
     assert dms == []
 
 

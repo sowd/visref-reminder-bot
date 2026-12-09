@@ -60,7 +60,7 @@ VisRef（Apple Watch／MESH で切り出した動画を Slack に投稿するア
 
 ### 月例アンケートのお知らせ（実験モード、同意したメンバーへの DM）
 
-- **いつ**: 開始日の翌日から12か月後までの、各月の**最終勤務日**の朝（全12回）。12か月目のお休み期間も送ります（チャンネルへの声かけとは別扱い）
+- **いつ**: k回目（k=1〜12）は、開始日の**ちょうど k か月後**の朝。その日が勤務日でなければ**直前の勤務日**（例: 開始 12/9 → 1/8、2/9、…、12回目は翌年 12/9）。12か月目のお休み期間も送ります（チャンネルへの声かけとは別扱い）
 - **だれに**: 実験モードのチャンネルにいて、研究参加に同意したメンバー。複数のチャンネルにいても月1回だけ
 - **内容**: 「同意したときに届いたメッセージのリンクから回答してください」という案内。3・6・9・12回目は「3か月ごとの追加の質問がある月です」と書く（フォームの分岐に対応）
 - **被験者コード**: 同意したときの DM で、コードと、コード入りのアンケート URL（`SURVEY_URL_TEMPLATE`）を1回だけ伝えます。コードはどこにも保存しないので、毎月の DM にはコードを入れられません。代わりに、コードなしの URL を「メッセージが見つからないとき」用に添えます
@@ -77,7 +77,7 @@ VisRef（Apple Watch／MESH で切り出した動画を Slack に投稿するア
 | `consent` | メンバーの同意・不同意・撤回 | team_hash, status, data_choice（人を特定する列はない） |
 | `experiment_start` | チャンネルで実験が始まったとき | team_hash, channel_hash, exp_start |
 | `video_shared` | 動画が共有されるたび | video_hash, date, time, phase, prompted（その日の声かけの後か） |
-| `bot_message` | 声かけを送るたび | date, sent_at, phase, message |
+| `bot_message` | 声かけを送るたび。月例アンケートの DM を送った日も1行（`message=survey_dm`） | date, sent_at, phase, message（survey_dm の行は survey_number, survey_extra, recipients＝そのチャンネルから DM した人数） |
 | `daily_summary` | 毎朝、前日分 | videos, prompted_videos, unprompted_videos, video_reactions, replies（同意者のみ） |
 | `video_followup` | 共有の7日後 | reactions, replies, distinct_repliers, first_reply_minutes（同意者のみ） |
 

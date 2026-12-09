@@ -107,6 +107,12 @@ def _survey(ch, today):
             sent += 1
         except Exception:
             logger.warning("survey DM failed for a member", exc_info=True)
+    # Research log (counts only): one row per channel on each survey day, in the bot_message sheet.
+    gas.send([gas.channel_row("bot_message", ch, date=today.isoformat(),
+                              sent_at=cal.now_jst().isoformat(timespec="seconds"),
+                              phase=phases.experiment_phase(phases.to_date(ch.get("exp_start")), today),
+                              message="survey_dm", survey_number=n, survey_extra=phases.survey_has_extra(n),
+                              recipients=sent)])
     return sent
 
 

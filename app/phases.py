@@ -15,9 +15,9 @@ experiment mode — the VisRef長期実証 schedule, counted from the day
   month12          S+11ヶ月 – S+12ヶ月の前日            ―            ―     ―          ―   (お休み期間)
   completed        S+12ヶ月 以降                       ―            ―     ―          ―
 
-月例アンケートのお知らせ（同意者への DM）は上の表とは別で、S の翌日から S+12ヶ月までの
-各月の最終勤務日に送る（全12回、12か月目のお休み期間も送る）。3・6・9・12回目は
-「3か月ごとの追加の質問がある月」。
+月例アンケートのお知らせ（同意者への DM）は上の表とは別で、k回目（k=1〜12）を
+S+kヶ月の日に送る。その日が勤務日でなければ直前の勤務日（12か月目のお休み期間も送る）。
+3・6・9・12回目は「3か月ごとの追加の質問がある月」。
 """
 
 import datetime as dt
@@ -135,19 +135,22 @@ def to_date(s):
 SURVEY_TOTAL = 12
 
 
+def survey_day(start, k):
+    """k回目の月例アンケートの日: S+kヶ月、休みならその直前の勤務日。"""
+    d = start + relativedelta(months=k)
+    while not cal.is_workday(d):
+        d -= dt.timedelta(days=1)
+    return d
+
+
 def survey_number(start, today):
-    """月例アンケートの回数（1〜12）。今日がお知らせの日でなければ 0。"""
-    if start is None or not cal.is_last_workday_of_month(today):
+    """今日が月例アンケートのお知らせの日なら回数（1〜12）、違えば 0。"""
+    if start is None or today <= start:
         return 0
-    if not (start < today <= start + relativedelta(months=12)):
-        return 0
-    n = (today.year * 12 + today.month) - (start.year * 12 + start.month)
-    last_of_start_month = start + relativedelta(day=31)
-    while not cal.is_workday(last_of_start_month):
-        last_of_start_month -= dt.timedelta(days=1)
-    if last_of_start_month > start:
-        n += 1
-    return n if 1 <= n <= SURVEY_TOTAL else 0
+    for k in range(1, SURVEY_TOTAL + 1):
+        if survey_day(start, k) == today:
+            return k
+    return 0
 
 
 def survey_has_extra(n):
