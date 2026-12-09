@@ -1,0 +1,61 @@
+display_information:
+  name: visref-reminder-bot
+  description: 動画での振り返りが続くように、勤務日の朝に声をかけるBot（投稿の中身は保存・解析しません）
+  long_description: |-
+    visref-reminder-bot は、Slack のチャンネルで動画による振り返りを続けられるよう、勤務日（土日・国民の祝日以外）の朝に声をかける Bot です。
+    投稿の文章や動画の中身は保存・解析せず、動画の共有・返信・リアクションの件数と時刻だけを数えます。
+
+    ■ 使い方
+    1. インストールページから追加します（研究に参加するかどうかを選べます）
+    2. 使いたいチャンネルに招待します（/invite @visref-reminder-bot）
+    3. 動画が共有されると 👀 を付け、勤務日の朝に「今日の1本」やお休みのリマインドを送ります
+
+    ■ コマンド（/visref-reminder）
+    ・status … このチャンネルのモードと時期
+    ・consent … 研究参加への同意のお願いをもう一度受け取る
+    ・withdraw … 自分の同意を撤回する
+    ・bye keep|delete … （管理者のみ）ワークスペースの研究参加を終了して通常モードに戻す（再参加不可）
+features:
+  bot_user:
+    display_name: visref-reminder-bot
+    always_online: true
+  slash_commands:
+    - command: /visref-reminder
+      url: https://REPLACE-WITH-SERVICE-URL/slack/commands
+      description: visref-reminder-bot の状態表示・同意・研究参加の終了
+      usage_hint: "status | consent | withdraw | bye keep|delete | help"
+      should_escape: false
+oauth_config:
+  redirect_urls:
+    - https://REPLACE-WITH-SERVICE-URL/slack/oauth_redirect
+  scopes:
+    bot:
+      - channels:history
+      - groups:history
+      - channels:read
+      - groups:read
+      - reactions:read
+      - reactions:write
+      - chat:write
+      - im:write
+      - users:read
+      - commands
+settings:
+  event_subscriptions:
+    request_url: https://REPLACE-WITH-SERVICE-URL/slack/events
+    bot_events:
+      - message.channels
+      - message.groups
+      - reaction_added
+      - member_joined_channel
+      - member_left_channel
+      - channel_left
+      - group_left
+      - app_uninstalled
+      - tokens_revoked
+  interactivity:
+    is_enabled: true
+    request_url: https://REPLACE-WITH-SERVICE-URL/slack/interactions
+  org_deploy_enabled: false
+  socket_mode_enabled: false
+  token_rotation_enabled: false

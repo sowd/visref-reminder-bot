@@ -1,0 +1,15 @@
+.git/
+.gitignore
+.gcloudignore
+.env
+.env.example
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+README.md
+scripts/
+slack/
+gas/
+tests/
+LICENSE

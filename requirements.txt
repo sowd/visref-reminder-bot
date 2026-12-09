@@ -1,0 +1,9 @@
+flask>=3.0
+gunicorn>=22.0
+slack_sdk>=3.27
+requests>=2.31
+google-cloud-firestore>=2.16
+google-cloud-tasks>=2.16
+google-auth>=2.29
+jpholiday>=0.1.10
+python-dateutil>=2.9
