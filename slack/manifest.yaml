@@ -16,6 +16,10 @@ display_information:
     ・withdraw … 自分の同意を撤回する
     ・bye keep|delete … （管理者のみ）ワークスペースの研究参加を終了して通常モードに戻す（再参加不可）
 features:
+  app_home:
+    home_tab_enabled: false
+    messages_tab_enabled: true
+    messages_tab_read_only_enabled: true
   bot_user:
     display_name: visref-reminder-bot
     always_online: true

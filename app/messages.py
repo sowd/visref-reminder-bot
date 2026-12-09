@@ -70,7 +70,7 @@ BYE_DONE = (
 
 
 def _doc_link():
-    return f"<{settings.CONSENT_DOC_URL}|説明書（全文）>" if settings.CONSENT_DOC_URL else "説明書（全文）"
+    return f" <{settings.CONSENT_DOC_URL}|説明書（全文）> " if settings.CONSENT_DOC_URL else "説明書（全文）"
 
 
 def consent_request_blocks():
@@ -85,11 +85,14 @@ def consent_request_blocks():
         "• いつでも `/visref-reminder withdraw` で撤回できます。\n"
         f"問い合わせ先: {settings.STUDY_CONTACT}（説明書 {settings.CONSENT_VERSION}）"
     )
+    doc_button = ([{"type": "button", "action_id": "open_consent_doc", "url": settings.CONSENT_DOC_URL,
+                    "text": {"type": "plain_text", "text": "説明書（全文）を開く"}}]
+                  if settings.CONSENT_DOC_URL else [])
     return [
         {"type": "section", "text": {"type": "mrkdwn", "text": text}},
         {
             "type": "actions",
-            "elements": [
+            "elements": doc_button + [
                 {"type": "button", "action_id": "consent_yes", "style": "primary",
                  "text": {"type": "plain_text", "text": "説明を読み、研究への参加に同意します"}},
                 {"type": "button", "action_id": "consent_no",
