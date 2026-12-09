@@ -78,23 +78,27 @@ function json_(obj) {
 /**
  * 研究データを全部消す（実験開始前に、テストの行を消すため）。
  * Apps Script のエディタで関数 resetResearchData を選んで実行する。
- * Bot から届いた type ごとのタブ（ALLOWED_TYPES の名前のもの）を削除する。
- * 次の行が届くと、見出し付きのタブが自動で作り直される。それ以外のタブには触らない。
+ * Bot から届いた type ごとのタブ（ALLOWED_TYPES の名前のもの）の、2行目以降を削除する。
+ * 1行目の見出しとタブそのものは残す。それ以外のタブには触らない。
  * ウェブアプリ（doPost）からは呼べない。元に戻すには［ファイル］→［変更履歴］を使う。
  */
 function resetResearchData() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const targets = ss.getSheets().filter(function (s) { return ALLOWED_TYPES.indexOf(s.getName()) >= 0; });
-  if (targets.length === 0) {
-    Logger.log('削除するタブはありません。');
-    return;
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    ss.getSheets().forEach(function (sheet) {
+      if (ALLOWED_TYPES.indexOf(sheet.getName()) < 0) return;
+      const rows = sheet.getLastRow() - 1;
+      if (rows > 0) {
+        // 見出し（固定行）以外の行をすべて消すとエラーになるため、空行を1つ足してから消す
+        sheet.insertRowAfter(sheet.getLastRow());
+        sheet.deleteRows(2, rows);
+      }
+      Logger.log(sheet.getName() + ': ' + Math.max(rows, 0) + ' 行を削除（見出しは残す）');
+    });
+    Logger.log('完了しました。');
+  } finally {
+    lock.releaseLock();
   }
-  if (targets.length === ss.getSheets().length) {
-    ss.insertSheet('シート1');  // スプレッドシートには最低1枚のシートが必要
-  }
-  targets.forEach(function (s) {
-    Logger.log('削除: ' + s.getName() + '（' + Math.max(s.getLastRow() - 1, 0) + ' 行）');
-    ss.deleteSheet(s);
-  });
-  Logger.log('完了しました。');
 }

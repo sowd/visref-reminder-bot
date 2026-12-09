@@ -200,8 +200,8 @@ Manage Distribution → Activate Public Distribution。「Remove Hard Coded Info
 テストで溜まったログイン情報や記録を、クラウドから消して始められる状態に戻します。サービス・秘密の値・Slack アプリの設定はそのまま残ります。
 
 ```bash
-python3 scripts/reset_data.py --dry-run   # 何が消えるかを確認
-python3 scripts/reset_data.py --logs      # 実行（プロジェクトIDを入力すると消える。--logs で Cloud Run のログも消す）
+bash scripts/reset_data.sh --dry-run   # 何が消えるかを確認（初回は .venv を作ってパッケージを入れる）
+bash scripts/reset_data.sh --logs      # 実行（プロジェクトIDを入力すると消える。--logs で Cloud Run のログも消す）
 ```
 
 | 対象 | 消し方 |
@@ -210,7 +210,7 @@ python3 scripts/reset_data.py --logs      # 実行（プロジェクトIDを入�
 | Firestore（インストール、チャンネル、件数、同意、研究終了の記録） | `reset_data.py` |
 | Cloud Tasks の未処理タスク | `reset_data.py` |
 | Cloud Run のログ（リクエスト元の IP アドレスなど） | `reset_data.py --logs` |
-| 研究データのシート | スプレッドシートの Apps Script に最新の [gas/Code.gs](gas/Code.gs) を貼って保存し、`resetResearchData` を実行（type ごとのタブを削除。ウェブアプリの再デプロイは不要） |
+| 研究データのシート | スプレッドシートの Apps Script に最新の [gas/Code.gs](gas/Code.gs) を貼って保存し、`resetResearchData` を実行（type ごとのタブの2行目以降を削除。1行目の見出しとタブは残る。ウェブアプリの再デプロイは不要） |
 | 月例アンケートの回答 | フォームの Apps Script に最新の [scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) を貼って保存し、`deleteAllSurveyResponses` を実行（回答の送信先シートの行も消す） |
 
 被験者コードは保存していないので、消すものはありません。テストで同意した人に伝えたコードは、本番では使われません（同意し直すと新しいコードが届きます）。

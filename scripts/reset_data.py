@@ -8,17 +8,17 @@
   4. （--logs を付けたときだけ）Cloud Run のログ（リクエスト元の IP アドレスなどを含む）
 
 このスクリプトでは消せないもの（最後に手順を表示する）:
-  - 研究データのスプレッドシート … gas/Code.gs の resetResearchData() を Apps Script で実行
+  - 研究データのスプレッドシート … gas/Code.gs の resetResearchData() を Apps Script で実行（見出し行は残す）
   - 月例アンケートの回答 … scripts/月例アンケート_作成.gs の deleteAllSurveyResponses() を実行
 
 消さないもの: Cloud Run のサービス、Secret Manager の値（Slack の鍵・GAS の URL・ハッシュ用の鍵）、
 Slack アプリの設定、Cloud Scheduler のジョブ。研究をそのまま始められる状態に戻る。
 
-使い方（リポジトリの直下で。gcloud にログイン済みであること）:
-    python3 scripts/reset_data.py            # 何が消えるかを表示し、プロジェクトIDの入力で実行
-    python3 scripts/reset_data.py --dry-run  # 表示だけ
-    python3 scripts/reset_data.py --logs     # Cloud Run のログも消す
-必要なパッケージは requirements.txt と同じ（google-cloud-firestore, google-cloud-tasks, slack_sdk）。
+使い方（gcloud にログイン済みであること）:
+    bash scripts/reset_data.sh            # 何が消えるかを表示し、プロジェクトIDの入力で実行
+    bash scripts/reset_data.sh --dry-run  # 表示だけ
+    bash scripts/reset_data.sh --logs     # Cloud Run のログも消す
+reset_data.sh が .venv を用意して requirements.txt のパッケージを入れてから、このファイルを実行する。
 """
 
 import argparse
@@ -26,9 +26,12 @@ import os
 import subprocess
 import sys
 
-from google.cloud import firestore, tasks_v2
-from slack_sdk import WebClient
-from slack_sdk.errors import SlackApiError
+try:
+    from google.cloud import firestore, tasks_v2
+    from slack_sdk import WebClient
+    from slack_sdk.errors import SlackApiError
+except ImportError:
+    sys.exit("必要なパッケージがありません。bash scripts/reset_data.sh から実行してください。")
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -120,7 +123,7 @@ def main():
     print(f"""
 完了しました。残りは手作業です:
   1. 研究データのシート: スプレッドシートの［拡張機能］→［Apps Script］で、gas/Code.gs の最新版を貼って保存し、
-     関数 resetResearchData を選んで実行（type ごとのタブを消す。次の行が届くと見出し付きで作り直される）
+     関数 resetResearchData を選んで実行（type ごとのタブの2行目以降を消す。1行目の見出しは残る）
   2. 月例アンケートの回答: フォームを作った Apps Script で scripts/月例アンケート_作成.gs の最新版を貼って保存し、
      関数 deleteAllSurveyResponses を選んで実行（回答の送信先スプレッドシートがあれば、その行も消す）
   3. Slack: テスト用ワークスペースから Bot が外れています。もう一度試すときは /slack/install から入れ直す""")
