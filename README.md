@@ -15,7 +15,8 @@ VisRef（Apple Watch／MESH で切り出した動画を Slack に投稿するア
 ## 使い方
 
 1. 案内されたインストールページ（`<SERVICE_URL>/slack/install`。URL は研究担当者から個別に届きます）を開く
-2. 研究に参加するか（施設の責任者として同意するか）を選び、施設コード（任意）を入れて「Slack に追加する」
+2. 研究に参加するか（施設の責任者として同意するか）を選んで「Slack に追加する」
+   - 研究参加の場合、完了ページに**施設ID**（`team_hash` と同じ値）が表示されます。`/visref-reminder status` でも確認できます
 3. 使いたいチャンネルで `/invite @visref-reminder-bot`
    - 研究参加のワークスペースでは、その日が**実験開始日**（0日目）になり、チャンネルのメンバーに同意のお願いの DM が届きます。後からチャンネルに入った人にも届きます
 
@@ -72,6 +73,8 @@ VisRef（Apple Watch／MESH で切り出した動画を Slack に投稿するア
 | `daily_summary` | 毎朝、前日分 | videos, prompted_videos, unprompted_videos, video_reactions, replies（同意者のみ） |
 | `video_followup` | 共有の7日後 | reactions, replies, distinct_repliers, first_reply_minutes（同意者のみ） |
 
+- **どの園かの突き合わせ**: シートには施設名が入りません。研究参加でインストールすると、完了ページに施設ID（＝`team_hash`）が表示され、`/visref-reminder status` では施設IDと、実験中のチャンネルのチャンネルID（＝`channel_hash`）も表示されます。園からこの ID を知らせてもらい、研究担当の手元で「施設ID ↔ 園名」の対応表を管理してください（対応表はリポジトリやシートに入れない）
+- `label` 列は以前の「施設コード」入力欄の名残で、いまは空です
 - `team_hash` / `channel_hash` / `video_hash` は HMAC-SHA256（秘密の鍵 `HASH_SALT`）の先頭12文字。鍵は研究期間中に変えないでください（変えると同一性が追えなくなります）
 - 動画は VisRef（施設の端末）が投稿するため、動画の件数は施設単位の記録です。メンバー個人の同意で絞るのは、返信とリアクションです
 - 同意者の返信者を数えるため、ユーザーのハッシュ値を動画ごとに一時的に Firestore に持ち、`video_followup` を送った時点で消します
@@ -179,7 +182,7 @@ Manage Distribution → Activate Public Distribution。「Remove Hard Coded Info
 
 ### 9. 動作を確かめる
 
-1. `/slack/install` を開き、テスト用ワークスペースに「研究に参加する」で追加（施設コードは `test` など）
+1. `/slack/install` を開き、テスト用ワークスペースに「研究に参加する」で追加（完了ページに施設IDが出る）
 2. テスト用チャンネルで `/invite @visref-reminder-bot` → 開始のメッセージと同意 DM が届く
 3. シートに `workspace_consent`・`experiment_start` のタブができている
 4. `/visref-reminder status` でモードと時期を確認

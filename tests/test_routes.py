@@ -63,8 +63,8 @@ def test_consent_buttons_enqueue(client):
 
 def test_install_state_roundtrip(monkeypatch):
     monkeypatch.setattr(main.settings, "SLACK_CLIENT_SECRET", "s")
-    st = main._make_state(True, "S01")
-    assert main._read_state(st)["r"] is True and main._read_state(st)["l"] == "S01"
+    st = main._make_state(True)
+    assert main._read_state(st)["r"] is True
     assert main._read_state(st[:-1] + ("0" if st[-1] != "0" else "1")) is None
 
 
@@ -81,3 +81,19 @@ def test_video_task_logs_hashed_row(client, monkeypatch):
     c.post("/tasks/process", json={"kind": "video", "team": "T", "channel": "C", "ts": "100.1"})
     assert rows and rows[0]["type"] == "video_shared" and rows[0]["label"] == "S01"
     assert "T" not in rows[0].values() and "C" not in rows[0].values()
+
+
+def test_install_page_has_no_code_input(monkeypatch):
+    monkeypatch.setattr(main.settings, "SLACK_CLIENT_ID", "id")
+    monkeypatch.setattr(main.settings, "SLACK_CLIENT_SECRET", "s")
+    body = main.app.test_client().get("/slack/install").get_data(as_text=True)
+    assert "name='research'" in body and "name='label'" not in body
+
+
+def test_status_shows_hashed_ids(monkeypatch):
+    monkeypatch.setattr(main.store, "get_channel", lambda t, ch: {"team_id": t, "channel_id": ch, "active": True,
+                                                                  "mode": "experiment", "exp_start": "2027-04-05"})
+    monkeypatch.setattr(main.store, "research_active", lambda t: True)
+    text = main._status_text("T1", "C1")
+    assert main.ids.team("T1") in text and main.ids.channel("T1", "C1") in text
+    assert "T1" not in text.replace(main.ids.team("T1"), "")

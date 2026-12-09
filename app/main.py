@@ -169,6 +169,8 @@ def _ephemeral(text):
 def _status_text(team_id, channel_id):
     ch = store.get_channel(team_id, channel_id)
     research = "参加中" if store.research_active(team_id) else ("終了（再参加不可）" if store.is_withdrawn(team_id) else "参加していない")
+    if research != "参加していない":
+        research += f"（施設ID: `{ids.team(team_id)}`）"
     if not ch or not ch.get("active"):
         return f"このチャンネルには Bot が参加していません（`/invite {messages.BOT}`）。\nワークスペースの研究参加: {research}"
     if ch.get("mode") != phases.EXPERIMENT:
@@ -176,7 +178,8 @@ def _status_text(team_id, channel_id):
     start = phases.to_date(ch.get("exp_start"))
     today = cal.today_jst()
     return (f"モード: *実験モード*\n開始日: {start.isoformat()}（{(today - start).days}日目）\n"
-            f"時期: *{phases.PHASE_LABELS[phases.experiment_phase(start, today)]}*\nワークスペースの研究参加: {research}")
+            f"時期: *{phases.PHASE_LABELS[phases.experiment_phase(start, today)]}*\nチャンネルID: `{ids.channel(team_id, channel_id)}`\n"
+            f"ワークスペースの研究参加: {research}")
 
 
 def _respond(url, text):
@@ -331,8 +334,8 @@ def _sign(data):
     return hmac.new(settings.SLACK_CLIENT_SECRET.encode(), data.encode(), hashlib.sha256).hexdigest()
 
 
-def _make_state(research, label):
-    data = base64.urlsafe_b64encode(json.dumps({"t": int(time.time()), "r": research, "l": label}).encode()).decode()
+def _make_state(research):
+    data = base64.urlsafe_b64encode(json.dumps({"t": int(time.time()), "r": research}).encode()).decode()
     return f"{data}.{_sign(data)}"
 
 
@@ -378,7 +381,6 @@ def install_page():
 （説明書 {html.escape(settings.CONSENT_VERSION)}／問い合わせ先: {html.escape(settings.STUDY_CONTACT)}）</p>
 <label><input type='radio' name='research' value='yes' required> 施設の責任者として、説明書の内容に同意し、研究に参加します</label><br>
 <label><input type='radio' name='research' value='no'> 研究には参加せず、Bot だけを使います（声かけは減りません）</label>
-<p>施設コード（研究チームから伝えられている場合）: <input name='label' maxlength='32'></p>
 </div>
 <button type='submit'>Slack に追加する</button>
 </form>"""
@@ -388,9 +390,8 @@ def install_page():
 @app.post("/slack/install")
 def install_submit():
     research = request.form.get("research") == "yes"
-    label = "".join(c for c in (request.form.get("label") or "") if c.isalnum() or c in "-_")[:32]
     query = urlencode({"client_id": settings.SLACK_CLIENT_ID, "scope": ",".join(settings.SLACK_BOT_SCOPES),
-                       "state": _make_state(research, label)})
+                       "state": _make_state(research)})
     return redirect(f"https://slack.com/oauth/v2/authorize?{query}")
 
 
@@ -416,13 +417,16 @@ def slack_oauth_redirect():
         "bot_user_id": resp.get("bot_user_id"), "installed_at": int(time.time()),
         "research": {"participating": participating, "version": settings.CONSENT_VERSION,
                      "consented_at": cal.now_jst().isoformat(timespec="seconds") if participating else None,
-                     "label": st.get("l") or None},
+                     "label": None},
     })
     if participating:
-        gas.send([gas.row("workspace_consent", team_id, label=st.get("l"), date=cal.today_jst().isoformat(),
+        gas.send([gas.row("workspace_consent", team_id, date=cal.today_jst().isoformat(),
                           version=settings.CONSENT_VERSION)])
     note = ("<p>このワークスペースは以前に研究参加を終了しているため、研究には参加せず通常モードで動きます。</p>" if withdrawn and st.get("r")
-            else "<p>研究に参加する設定でインストールしました。</p>" if participating
+            else ("<p>研究に参加する設定でインストールしました。</p>"
+                  f"<div class='box'><p>施設ID: <code>{ids.team(team_id)}</code><br>"
+                  "研究のデータは、施設名ではなくこの ID で記録されます。研究担当から求められたら、この ID をお知らせください"
+                  f"（あとから Slack で <code>/visref-reminder status</code> を実行しても確認できます）。</p></div>") if participating
             else "<p>研究には参加しない設定（通常モード）でインストールしました。</p>")
     return _page("インストールが完了しました",
                  f"<p>ワークスペース「{html.escape(team.get('name') or '')}」に visref-reminder-bot を追加しました。</p>{note}"
