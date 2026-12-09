@@ -387,7 +387,7 @@ def install_page():
 参加は任意で、いつでも <code>/visref-reminder bye</code> で終了できます（終了後の再参加はできません）。{doc}をお読みください。
 （説明書 {html.escape(settings.CONSENT_VERSION)}／問い合わせ先: {html.escape(settings.STUDY_CONTACT)}）</p>
 <label><input type='radio' name='research' value='yes' required> 施設の責任者として、説明書の内容に同意し、研究に参加します</label><br>
-<label><input type='radio' name='research' value='no'> 研究には参加せず、Bot だけを使います（声かけは減りません）</label>
+<label><input type='radio' name='research' value='no'> 研究には参加せず、Bot だけを使います（botからの声かけを逓減させる実験を行いません）</label>
 </div>
 <button type='submit'>Slack に追加する</button>
 </form>"""
