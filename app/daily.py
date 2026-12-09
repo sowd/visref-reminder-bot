@@ -87,6 +87,29 @@ def _report(ch, today):
             store.mark_followup_sent(ch["team_id"], ch["channel_id"], ts)
 
 
+def _survey(ch, today):
+    """月例アンケートのお知らせ: consented members of an experiment channel get
+    one DM per month (deduplicated across channels). Runs in every phase,
+    including the month-12 rest period."""
+    if ch.get("mode") != phases.EXPERIMENT or not store.research_active(ch["team_id"]):
+        return 0
+    n = phases.survey_number(phases.to_date(ch.get("exp_start")), today)
+    if not n:
+        return 0
+    team, month, sent = ch["team_id"], today.strftime("%Y-%m"), 0
+    text = messages.survey_reminder(n, phases.SURVEY_TOTAL, phases.survey_has_extra(n))
+    for uid in slack_io.channel_members(team, ch["channel_id"]):
+        try:
+            if store.consent_status(team, uid) != "consented" or store.survey_month(team, uid) == month:
+                continue
+            slack_io.dm(team, uid, text)
+            store.mark_survey(team, uid, month)
+            sent += 1
+        except Exception:
+            logger.warning("survey DM failed for a member", exc_info=True)
+    return sent
+
+
 def run_channel(team_id, channel_id, today=None):
     today = today or cal.today_jst()
     ch = store.get_channel(team_id, channel_id)
@@ -96,6 +119,7 @@ def run_channel(team_id, channel_id, today=None):
         return "already_done"
 
     _report(ch, today)
+    _survey(ch, today)
 
     mode = ch.get("mode") or phases.DEFAULT
     start = phases.to_date(ch.get("exp_start"))

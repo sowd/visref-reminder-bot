@@ -50,6 +50,7 @@ def env(monkeypatch):
     monkeypatch.setattr(daily, "store", st)
     monkeypatch.setattr(daily.slack_io, "post_message", lambda t, c, text: posts.append(text))
     monkeypatch.setattr(daily.gas, "send", lambda rows: gas_rows.extend(rows) or True)
+    monkeypatch.setattr(daily.slack_io, "channel_members", lambda t, c: [])
     return st, posts, gas_rows
 
 
@@ -112,3 +113,78 @@ def test_withdrawn_workspace_sends_nothing(env):
     st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2027-04-05", last_video_date="2027-04-08")
     daily.run_channel("T", "C", D(2027, 4, 9))
     assert rows == []
+
+
+# --- 月例アンケート -------------------------------------------------------------
+
+def test_survey_schedule_twelve_month_ends():
+    start = D(2026, 12, 9)
+    days = [start + dt.timedelta(days=i) for i in range(0, 400)]
+    hits = [(d, phases.survey_number(start, d)) for d in days if phases.survey_number(start, d)]
+    assert [n for _, n in hits] == list(range(1, 13))
+    assert hits[0][0] == D(2026, 12, 31) and hits[-1][0] == D(2027, 11, 30)
+    assert all(daily.cal.is_last_workday_of_month(d) for d, _ in hits)
+    assert [n for _, n in hits if phases.survey_has_extra(n)] == [3, 6, 9, 12]
+    # 2027-04-30 is a Friday but 2027-04-29 (Thu) is 昭和の日; 4/30 is the last workday
+    assert phases.survey_number(start, D(2027, 4, 30)) == 5
+
+
+def test_survey_start_on_last_workday_counts_from_next_month():
+    start = D(2027, 4, 30)
+    hits = [phases.survey_number(start, start + dt.timedelta(days=i)) for i in range(0, 400)]
+    assert [n for n in hits if n] == list(range(1, 13))
+    assert phases.survey_number(start, start) == 0
+
+
+class SurveyStore(FakeStore):
+    def __init__(self):
+        super().__init__()
+        self.consents = {"U1": {"status": "consented"}, "U2": {"status": "pending"}, "U3": {"status": "consented"}}
+
+    def consent_status(self, t, u):
+        return self.consents.get(u, {}).get("status")
+
+    def survey_month(self, t, u):
+        return self.consents.get(u, {}).get("survey_month")
+
+    def mark_survey(self, t, u, m):
+        self.consents.setdefault(u, {})["survey_month"] = m
+
+
+@pytest.fixture
+def survey_env(monkeypatch, env):
+    st = SurveyStore()
+    dms = []
+    monkeypatch.setattr(daily, "store", st)
+    monkeypatch.setattr(daily.slack_io, "channel_members", lambda t, c: ["U1", "U2", "U3", "UBOT"])
+    monkeypatch.setattr(daily.slack_io, "dm", lambda t, u, text, blocks=None: dms.append((u, text)))
+    monkeypatch.setattr(daily.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}")
+    return st, dms
+
+
+def test_survey_dm_only_consented_once_per_month_even_in_month12(survey_env):
+    st, dms = survey_env
+    st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
+    st.channels[("T", "C2")] = _ch(channel_id="C2", mode="experiment", exp_start="2026-12-09")
+    # 2027-11-30: month-12 rest period, 12th survey (has extra questions)
+    assert daily.run_channel("T", "C", D(2027, 11, 30)) == "none"
+    assert sorted(u for u, _ in dms) == ["U1", "U3"]
+    assert "12回目" in dms[0][1] and "3か月ごとの追加の質問がある月です" in dms[0][1]
+    assert "entry.1=&gt;" not in dms[0][1] and "&amp;entry.1=|" in dms[0][1]
+    daily.run_channel("T", "C2", D(2027, 11, 30))   # same people in another channel: no duplicate
+    assert len(dms) == 2
+
+
+def test_survey_not_sent_when_research_ended(survey_env):
+    st, dms = survey_env
+    st.research = False
+    st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
+    daily.run_channel("T", "C", D(2027, 1, 29))
+    assert dms == []
+
+
+def test_consent_thanks_has_prefilled_link(monkeypatch):
+    from app import messages
+    monkeypatch.setattr(messages.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}")
+    t = messages.consent_thanks("01234")
+    assert "<https://example.com/f?usp=pp_url&amp;entry.1=01234|" in t and "01234" in t

@@ -15,7 +15,8 @@ channels/{id}/videos/{message_ts}
     shared_date, shared_at, prompted, r_reactions, r_replies, r_repliers[], first_reply_at,
     followup_sent, expire_at
 consents/{team_hash}_{user_hash}
-    status (pending|consented|declined|withdrawn), version, updated_at
+    status (pending|consented|declined|withdrawn), version, updated_at,
+    survey_month (YYYY-MM of the last 月例アンケート DM; the 被験者コード is never stored)
 """
 
 import datetime as dt
@@ -223,6 +224,15 @@ def _consent_ref(team_id, user_id):
 def consent_status(team_id, user_id):
     snap = _consent_ref(team_id, user_id).get()
     return (snap.to_dict() or {}).get("status") if snap.exists else None
+
+
+def survey_month(team_id, user_id):
+    snap = _consent_ref(team_id, user_id).get()
+    return (snap.to_dict() or {}).get("survey_month") if snap.exists else None
+
+
+def mark_survey(team_id, user_id, month):
+    _consent_ref(team_id, user_id).set({"survey_month": month}, merge=True)
 
 
 def set_consent(team_id, user_id, status):

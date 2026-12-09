@@ -71,3 +71,12 @@ def is_first_workday_of_month(d):
     first = d.replace(day=1)
     nxt = (first + dt.timedelta(days=32)).replace(day=1)
     return _first_workday_from(first, nxt) == d
+
+
+def is_last_workday_of_month(d):
+    if not is_workday(d):
+        return False
+    n = d + dt.timedelta(days=1)
+    while not is_workday(n):
+        n += dt.timedelta(days=1)
+    return n.month != d.month

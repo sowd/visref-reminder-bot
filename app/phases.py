@@ -14,6 +14,10 @@ experiment mode — the VisRef長期実証 schedule, counted from the day
   months7_11       S+6ヶ月 – S+11ヶ月の前日             ―            ―     ○          ―
   month12          S+11ヶ月 – S+12ヶ月の前日            ―            ―     ―          ―   (お休み期間)
   completed        S+12ヶ月 以降                       ―            ―     ―          ―
+
+月例アンケートのお知らせ（同意者への DM）は上の表とは別で、S の翌日から S+12ヶ月までの
+各月の最終勤務日に送る（全12回、12か月目のお休み期間も送る）。3・6・9・12回目は
+「3か月ごとの追加の質問がある月」。
 """
 
 import datetime as dt
@@ -126,3 +130,25 @@ def reminder_due(plan, today, last_video_date, baseline_date, last_reminder_date
 
 def to_date(s):
     return dt.date.fromisoformat(s) if s else None
+
+
+SURVEY_TOTAL = 12
+
+
+def survey_number(start, today):
+    """月例アンケートの回数（1〜12）。今日がお知らせの日でなければ 0。"""
+    if start is None or not cal.is_last_workday_of_month(today):
+        return 0
+    if not (start < today <= start + relativedelta(months=12)):
+        return 0
+    n = (today.year * 12 + today.month) - (start.year * 12 + start.month)
+    last_of_start_month = start + relativedelta(day=31)
+    while not cal.is_workday(last_of_start_month):
+        last_of_start_month -= dt.timedelta(days=1)
+    if last_of_start_month > start:
+        n += 1
+    return n if 1 <= n <= SURVEY_TOTAL else 0
+
+
+def survey_has_extra(n):
+    return n % 3 == 0

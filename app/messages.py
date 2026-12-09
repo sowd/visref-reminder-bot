@@ -27,7 +27,8 @@ EXPERIMENT_STARTED = (
     ":wave: visref-reminder-bot がこのチャンネルに参加しました。\n"
     f":triangular_flag_on_post: このワークスペースは「{settings.STUDY_NAME}」に参加しているため、"
     "このチャンネルは研究用の設定（実験モード）で始まります。Bot からの声かけは、時期とともに少しずつ減っていきます。"
-    "最後の4週間（12か月目）は、Bot からの連絡がすべて止まります。\n"
+    "最後の4週間（12か月目）は、チャンネルへの声かけがすべて止まります"
+    "（同意した方への月例アンケートのお知らせだけは、個別のメッセージで届きます）。\n"
     "このあと、メンバーの皆さんに個別のメッセージで研究参加への同意のお願いをお送りします。"
     "同意しなくても、Bot はこれまでどおり使えます。"
 )
@@ -102,6 +103,32 @@ def consent_request_blocks():
     ]
 
 
+def _url(u):
+    # Slack mrkdwn: & must be escaped inside <url|label>
+    return u.replace("&", "&amp;")
+
+
+def survey_url(code=""):
+    return settings.SURVEY_URL_TEMPLATE.replace("{code}", code) if settings.SURVEY_URL_TEMPLATE else ""
+
+
+def survey_reminder(n, total, extra):
+    s = (
+        f":memo: *月例アンケートのお願い（{n}回目／全{total}回）*\n"
+        "今月もアンケートへのご協力をお願いします（5分ほど）。\n"
+        "研究への参加に同意したときに、この Bot からお送りしたメッセージ（被験者コードが書かれたもの）の"
+        "リンクから回答してください。被験者コードが入った状態で開きます。"
+    )
+    if extra:
+        s += ("\n:bulb: *今月は3か月ごとの追加の質問がある月です*（10分ほど）。"
+              "フォームの「今月のアンケートの種類」では「3か月ごとの追加の質問がある月」を選んでください。")
+    if settings.SURVEY_URL_TEMPLATE:
+        s += (f"\nそのメッセージが見つからないときは、<{_url(survey_url())}|こちら> から開いて、"
+              "控えておいた被験者コードを入力してください。")
+    s += "\n同意を撤回したいときは `/visref-reminder withdraw` を実行してください。"
+    return s
+
+
 def consent_thanks(code):
     s = (
         ":white_check_mark: 研究への参加に同意いただき、ありがとうございます。\n"
@@ -109,7 +136,10 @@ def consent_thanks(code):
         "（研究側はこのコードとあなたを結びつける記録を持ちません）。"
     )
     if settings.SURVEY_URL_TEMPLATE:
-        s += f"\n月次アンケート: {settings.SURVEY_URL_TEMPLATE.replace('{code}', code)}"
+        s += (f"\n:memo: *月例アンケートの回答用リンク*: <{_url(survey_url(code))}|アンケートを開く>"
+              "（被験者コードが入った状態で開きます）\n"
+              "毎月、月末の勤務日に Bot からお知らせが届きます。そのときは、このメッセージのリンクから回答してください。"
+              "このメッセージを「後で」に保存しておくと、見つけやすくなります。")
     s += "\n撤回したいときは `/visref-reminder withdraw` を実行してください。"
     return s
 
