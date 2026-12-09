@@ -1,5 +1,6 @@
 """visref-reminder-bot — Flask entrypoint (Cloud Run).
 
+GET  /                  Redirects to /slack/install.
 GET/POST /slack/install   Consent page (research participation for the
                           workspace) → Slack OAuth. Open to any workspace.
 GET  /slack/oauth_redirect
@@ -37,6 +38,12 @@ logger = logging.getLogger(__name__)
 app = Flask(__name__)
 
 _CHANNEL_GONE = ("not_in_channel", "channel_not_found", "is_archived", "account_inactive")
+
+
+@app.get("/")
+def index():
+    """The bare service URL opens the install (consent) page."""
+    return redirect("/slack/install")
 
 
 @app.get("/health")

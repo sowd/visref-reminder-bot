@@ -97,3 +97,9 @@ def test_status_shows_hashed_ids(monkeypatch):
     text = main._status_text("T1", "C1")
     assert main.ids.team("T1") in text and main.ids.channel("T1", "C1") in text
     assert "T1" not in text.replace(main.ids.team("T1"), "")
+
+
+def test_root_redirects_to_install(client):
+    c, _ = client
+    r = c.get("/")
+    assert r.status_code == 302 and r.headers["Location"].endswith("/slack/install")
