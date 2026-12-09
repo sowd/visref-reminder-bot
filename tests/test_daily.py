@@ -183,7 +183,7 @@ def test_survey_extra_month_and_completion_same_day(survey_env):
     st.channels[("T", "C")] = _ch(mode="experiment", exp_start="2026-12-09")
     # 2027-12-09: 12th survey (extra questions) and the completion notice on the same morning
     assert daily.run_channel("T", "C", D(2027, 12, 9)) == "completed_notice"
-    assert len(dms) == 2 and "12回目" in dms[0][1] and "3か月ごとの追加の質問がある月です" in dms[0][1]
+    assert len(dms) == 2 and "12回目" in dms[0][1] and "追加の質問がある月です" in dms[0][1] and "はい（追加の質問がある月）" in dms[0][1]
 
 
 def test_survey_not_sent_when_research_ended(survey_env):
