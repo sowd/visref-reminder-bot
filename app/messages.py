@@ -108,11 +108,14 @@ def _url(u):
     return u.replace("&", "&amp;")
 
 
-def survey_url(code=""):
-    return settings.SURVEY_URL_TEMPLATE.replace("{code}", code) if settings.SURVEY_URL_TEMPLATE else ""
+def survey_url(code="", facility=""):
+    """SURVEY_URL_TEMPLATE の {code}（被験者コード）と {facility}（施設ID）を埋める。"""
+    if not settings.SURVEY_URL_TEMPLATE:
+        return ""
+    return settings.SURVEY_URL_TEMPLATE.replace("{code}", code).replace("{facility}", facility)
 
 
-def survey_reminder(n, total, extra):
+def survey_reminder(n, total, extra, facility=""):
     s = (
         f":memo: *月例アンケートのお願い（{n}回目／全{total}回）*\n"
         "今月もアンケートへのご協力をお願いします（5分ほど）。\n"
@@ -123,21 +126,21 @@ def survey_reminder(n, total, extra):
         s += ("\n:bulb: *今月は3か月ごとの追加の質問がある月です*（10分ほど）。"
               "フォームの「今月のアンケートの種類」では「3か月ごとの追加の質問がある月」を選んでください。")
     if settings.SURVEY_URL_TEMPLATE:
-        s += (f"\nそのメッセージが見つからないときは、<{_url(survey_url())}|こちら> から開いて、"
+        s += (f"\nそのメッセージが見つからないときは、<{_url(survey_url(facility=facility))}|こちら> から開いて、"
               "控えておいた被験者コードを入力してください。")
     s += "\n同意を撤回したいときは `/visref-reminder withdraw` を実行してください。"
     return s
 
 
-def consent_thanks(code):
+def consent_thanks(code, facility=""):
     s = (
         ":white_check_mark: 研究への参加に同意いただき、ありがとうございます。\n"
         f"あなたの被験者コードは *{code}* です。アンケートの回答や、同意の撤回のときに使うので、控えて保管してください"
         "（研究側はこのコードとあなたを結びつける記録を持ちません）。"
     )
     if settings.SURVEY_URL_TEMPLATE:
-        s += (f"\n:memo: *月例アンケートの回答用リンク*: <{_url(survey_url(code))}|アンケートを開く>"
-              "（被験者コードが入った状態で開きます）\n"
+        s += (f"\n:memo: *月例アンケートの回答用リンク*: <{_url(survey_url(code, facility))}|アンケートを開く>"
+              "（被験者コードと施設IDが入った状態で開きます）\n"
               "毎月1回（研究開始からちょうど1か月ごと）、Bot からお知らせが届きます。そのときは、このメッセージのリンクから回答してください。"
               "このメッセージを「後で」に保存しておくと、見つけやすくなります。")
     s += "\n撤回したいときは `/visref-reminder withdraw` を実行してください。"

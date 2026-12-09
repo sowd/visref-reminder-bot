@@ -97,7 +97,7 @@ def _survey(ch, today):
     if not n:
         return 0
     team, month, sent = ch["team_id"], today.strftime("%Y-%m"), 0
-    text = messages.survey_reminder(n, phases.SURVEY_TOTAL, phases.survey_has_extra(n))
+    text = messages.survey_reminder(n, phases.SURVEY_TOTAL, phases.survey_has_extra(n), ids.team(team))
     for uid in slack_io.channel_members(team, ch["channel_id"]):
         try:
             if store.consent_status(team, uid) != "consented" or store.survey_month(team, uid) == month:

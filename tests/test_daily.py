@@ -158,7 +158,7 @@ def survey_env(monkeypatch, env):
     monkeypatch.setattr(daily, "store", st)
     monkeypatch.setattr(daily.slack_io, "channel_members", lambda t, c: ["U1", "U2", "U3", "UBOT"])
     monkeypatch.setattr(daily.slack_io, "dm", lambda t, u, text, blocks=None: dms.append((u, text)))
-    monkeypatch.setattr(daily.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}")
+    monkeypatch.setattr(daily.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}&entry.2={facility}")
     return st, dms
 
 
@@ -170,7 +170,7 @@ def test_survey_dm_only_consented_once_per_month_even_in_month12(survey_env):
     assert daily.run_channel("T", "C", D(2027, 11, 9)) == "none"
     assert sorted(u for u, _ in dms) == ["U1", "U3"]
     assert "11回目" in dms[0][1] and "追加の質問" not in dms[0][1]
-    assert "entry.1=&gt;" not in dms[0][1] and "&amp;entry.1=|" in dms[0][1]
+    assert f"&amp;entry.1=&amp;entry.2={daily.ids.team('T')}|" in dms[0][1]
     daily.run_channel("T", "C2", D(2027, 11, 9))   # same people in another channel: no duplicate
     assert len(dms) == 2
     rows = [r for r in gas_rows if r.get("message") == "survey_dm"]
@@ -196,6 +196,6 @@ def test_survey_not_sent_when_research_ended(survey_env):
 
 def test_consent_thanks_has_prefilled_link(monkeypatch):
     from app import messages
-    monkeypatch.setattr(messages.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}")
-    t = messages.consent_thanks("01234")
-    assert "<https://example.com/f?usp=pp_url&amp;entry.1=01234|" in t and "01234" in t
+    monkeypatch.setattr(messages.settings, "SURVEY_URL_TEMPLATE", "https://example.com/f?usp=pp_url&entry.1={code}&entry.2={facility}")
+    t = messages.consent_thanks("01234", "abc123def456")
+    assert "<https://example.com/f?usp=pp_url&amp;entry.1=01234&amp;entry.2=abc123def456|" in t

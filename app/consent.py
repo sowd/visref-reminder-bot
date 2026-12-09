@@ -4,7 +4,7 @@ are recorded for research; bot functions run for everyone)."""
 import logging
 import secrets
 
-from app import gas, messages, slack_io, store
+from app import gas, ids, messages, slack_io, store
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +45,7 @@ def on_action(team_id, user_id, action_id, inst_label=None):
         store.set_consent(team_id, user_id, "consented")
         code = f"{secrets.randbelow(100000):05d}"
         gas.send([gas.row("consent", team_id, label=inst_label, status="consented")])
-        slack_io.dm(team_id, user_id, messages.consent_thanks(code))
+        slack_io.dm(team_id, user_id, messages.consent_thanks(code, ids.team(team_id)))
     elif action_id == "consent_no":
         store.set_consent(team_id, user_id, "declined")
         gas.send([gas.row("consent", team_id, label=inst_label, status="declined")])

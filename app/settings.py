@@ -40,7 +40,8 @@ CONSENT_VERSION = os.environ.get("CONSENT_VERSION", "v1")
 CONSENT_DOC_URL = os.environ.get("CONSENT_DOC_URL", "")  # 説明書（施設用・保育者用）の全文
 STUDY_NAME = os.environ.get("STUDY_NAME", "乳幼児教育現場の動画省察習慣化に関する長期実証研究（VisRef長期実証）")
 STUDY_CONTACT = os.environ.get("STUDY_CONTACT", "研究実施責任者 大和田 茂（教育テック大学院大学）")
-# Monthly questionnaire. "{code}" is replaced with the participant code.
+# Monthly questionnaire (Google Forms prefilled link). "{code}" is replaced with the
+# participant code and "{facility}" with the facility ID (team_hash).
 SURVEY_URL_TEMPLATE = os.environ.get("SURVEY_URL_TEMPLATE", "")
 
 # Local development only: skip OIDC verification on /tasks/* and /cron/*.

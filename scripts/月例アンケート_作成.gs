@@ -17,8 +17,9 @@
 
 const FORM_ID = '1T7XtIuRVf1oCx_SMv4_oX-QIHuV-n1KoxMdwDFjFf-k';
 
-// 被験者コード欄に事前入力する目印。ログの URL ではこれが {code} に置き換わる
+// 事前入力する目印。ログの URL ではこれが {code}（被験者コード）と {facility}（施設ID）に置き換わる
 const CODE_MARK = 'CODEMARK0';
+const FACILITY_MARK = 'FACILITYMARK0';
 
 const KIND_NORMAL = 'いつもの質問だけ';
 const KIND_EXTRA = '3か月ごとの追加の質問がある月';
@@ -73,7 +74,7 @@ function buildMonthlySurvey() {
     .setHelpText('半角の英数字で入れてください（例：01234）')
     .requireTextMatchesPattern('^[A-Za-z0-9-]{4,12}$').build());
 
-  form.addTextItem()
+  const facility = form.addTextItem()
     .setTitle('施設ID（わからなければ空欄で構いません）')
     .setHelpText('動画を共有している Slack のチャンネルで /visref-reminder status と入力すると表示される、英数字12文字の ID です。')
     .setValidation(FormApp.createTextValidation()
@@ -178,8 +179,10 @@ function buildMonthlySurvey() {
   // ---- 事前入力リンク ---------------------------------------------------------
   const url = form.createResponse()
     .withItemResponse(code.createResponse(CODE_MARK))
+    .withItemResponse(facility.createResponse(FACILITY_MARK))
     .toPrefilledUrl()
-    .replace(CODE_MARK, '{code}');
+    .replace(CODE_MARK, '{code}')
+    .replace(FACILITY_MARK, '{facility}');
   Logger.log('回答用リンク: ' + form.getPublishedUrl());
   Logger.log('事前入力リンク（SURVEY_URL_TEMPLATE に設定）: ' + url);
   Logger.log('編集用リンク: ' + form.getEditUrl());

@@ -63,8 +63,8 @@ VisRef（Apple Watch／MESH で切り出した動画を Slack に投稿するア
 - **いつ**: k回目（k=1〜12）は、開始日の**ちょうど k か月後**の朝。その日が勤務日でなければ**直前の勤務日**（例: 開始 12/9 → 1/8、2/9、…、12回目は翌年 12/9）。12か月目のお休み期間も送ります（チャンネルへの声かけとは別扱い）
 - **だれに**: 実験モードのチャンネルにいて、研究参加に同意したメンバー。複数のチャンネルにいても月1回だけ
 - **内容**: 「同意したときに届いたメッセージのリンクから回答してください」という案内。3・6・9・12回目は「3か月ごとの追加の質問がある月です」と書く（フォームの分岐に対応）
-- **被験者コード**: 同意したときの DM で、コードと、コード入りのアンケート URL（`SURVEY_URL_TEMPLATE`）を1回だけ伝えます。コードはどこにも保存しないので、毎月の DM にはコードを入れられません。代わりに、コードなしの URL を「メッセージが見つからないとき」用に添えます
-- フォームは [scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) で作り、実行ログの「事前入力リンク」を `SURVEY_URL_TEMPLATE` に設定します（被験者コード欄の値が `{code}` になっている URL）
+- **被験者コードと施設ID**: 同意したときの DM で、コードと、コード・施設ID入りのアンケート URL（`SURVEY_URL_TEMPLATE`）を1回だけ伝えます。コードはどこにも保存しないので、毎月の DM にはコードを入れられません。代わりに、施設IDだけ入った URL を「メッセージが見つからないとき」用に添えます
+- フォームは [scripts/月例アンケート_作成.gs](scripts/月例アンケート_作成.gs) で作り、実行ログの「事前入力リンク」を `SURVEY_URL_TEMPLATE` に設定します（被験者コード欄の値が `{code}`、施設ID欄の値が `{facility}` になっている URL）
 
 ## 研究データ（スプレッドシート）
 
@@ -155,7 +155,7 @@ gcloud billing projects link <PROJECT_ID> --billing-account=<BILLING_ACCOUNT_ID>
 cp scripts/env.local.example.sh scripts/env.local.sh
 ```
 
-`scripts/env.local.sh` の `PROJECT_ID`、`CONSENT_DOC_URL`（説明書の全文。Google ドライブなら「リンクを知っている全員が閲覧可」に）、月例アンケートを使うなら `SURVEY_URL_TEMPLATE`（Google フォームの事前入力リンク。被験者コード欄の値を `{code}` にしたもの）を書く。
+`scripts/env.local.sh` の `PROJECT_ID`、`CONSENT_DOC_URL`（説明書の全文。Google ドライブなら「リンクを知っている全員が閲覧可」に）、月例アンケートを使うなら `SURVEY_URL_TEMPLATE`（Google フォームの事前入力リンク。被験者コード欄の値を `{code}`、施設ID欄の値を `{facility}` にしたもの）を書く。
 
 ### 5. GCP の準備（API、Firestore、サービスアカウント、キュー、秘密の値）
 
